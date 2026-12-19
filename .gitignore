@@ -1,0 +1,11 @@
+/dist/
+/build-*/
+/runs/
+*.exe
+*.dll
+*.jar
+*.zip
+*.log
+*.idx
+launcher.ini
+launch.id

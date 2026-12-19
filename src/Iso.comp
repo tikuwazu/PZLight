@@ -1,0 +1,36 @@
+#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Sprites { uint words[]; };
+layout(set=0,binding=2,std430) readonly buffer Groups {uvec2 ranges[];};
+layout(set=0,binding=3,std430) writeonly buffer Commands {uint outWords[];};
+layout(push_constant) uniform Frame {mat4 m;float depth;uint count;} frame;
+// Reject only when all four corners lie strictly beyond one common side.
+// Ambiguous projection, non-finite data and boundary pixels remain visible.
+bool outside(uint sprite){
+    uint mask=15u;
+    for(uint c=0;c<4;c++){
+        uint p=sprite*36u+c*9u;
+        vec2 xy=uintBitsToFloat(uvec2(words[p],words[p+1]));
+        vec4 clip=frame.m*vec4(xy,0,1);
+        if(any(isnan(clip))||any(isinf(clip))||clip.w<=0.0)return false;
+        vec4 error=abs(frame.m[0])*abs(xy.x)+abs(frame.m[1])*abs(xy.y)+abs(frame.m[3]);
+        float edge=clip.w+0.00001*(1.0+error.x+error.y+error.w);
+        mask &= (clip.x < -edge ? 1u:0u)|(clip.x > edge ? 2u:0u)|
+                (clip.y < -edge ? 4u:0u)|(clip.y > edge ? 8u:0u);
+        if(mask==0u)return false;
+    }
+    return mask!=0u;
+}
+void main(){
+    uint i=gl_GlobalInvocationID.x;
+    uint groups=frame.count & 0x7fffffffu;
+    if(i<groups){
+        uvec2 r=ranges[i];
+        outWords[i*4]=6u;outWords[i*4+1]=r.y;
+        outWords[i*4+2]=0u;outWords[i*4+3]=r.x;
+    }
+    if(frame.count!=groups){
+        uvec2 last=ranges[groups-1];
+        if(i<last.x+last.y)outWords[4u*groups+i]=outside(i)?1u:0u;
+    }
+}

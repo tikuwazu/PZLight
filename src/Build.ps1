@@ -19,7 +19,7 @@ try {
   if($LASTEXITCODE){throw 'compile'}
   & "$Jdk\bin\jar.exe" cfm Light.jar manifest -C agent .
   if($LASTEXITCODE){throw 'jar'}
-  & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /target:winexe /platform:x64 /codepage:65001 /out:PZLight.exe "$PSScriptRoot\Launcher.cs" "$PSScriptRoot\ReleaseUpdate.cs"
+  & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /target:winexe /platform:x64 /codepage:65001 /out:PZLight.exe "$PSScriptRoot\Launcher.cs" "$PSScriptRoot\ReleaseUpdate.cs" "$PSScriptRoot\InstallLinks.cs"
   if($LASTEXITCODE){throw 'launcher'}
   if($Game -and $Viewpoint){
     $cp="test;Light.jar;$Game\projectzomboid.jar;$Viewpoint"
@@ -115,9 +115,3 @@ try {
   }
   Write-Output $tmp
 }finally{Pop-Location}
-
-
-
-
-
-

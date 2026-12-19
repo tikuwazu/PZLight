@@ -54,6 +54,7 @@ class Launcher : Form {
     Form details;
     Timer timer=new Timer{Interval=750};
     Process child;
+    string restartPath;
     DateTime started;
     string token,game,profile,lastText="",summaryText="";
     List<string> off=new List<string>();
@@ -603,11 +604,11 @@ class Launcher : Form {
     }
 
     Launcher(){
-        Text="PZ Light 1.0.1   |   Project Zomboid";Font=Face(10,false);BackColor=Color.FromArgb(243,247,250);ForeColor=ink;
+        Text="PZ Light 1.0.2   |   Project Zomboid";Font=Face(10,false);BackColor=Color.FromArgb(243,247,250);ForeColor=ink;
         AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(738,600);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         var top=new Panel{BackColor=ink};top.SetBounds(0,0,738,68);Controls.Add(top);
         LabelAt(top,"PZ Light",24,7,145,50,21,Color.White,true);
-        LabelAt(top,"1.0.1",165,12,84,44,11,Color.Aquamarine,true);
+        LabelAt(top,"1.0.2",165,12,84,44,11,Color.Aquamarine,true);
         LabelAt(top,"Project Zomboid    /    Windows 64 bit",410,12,310,44,10,Color.White).TextAlign=ContentAlignment.MiddleRight;
         setup.SetBounds(0,68,738,306);Controls.Add(setup);
         LabelAt(setup,"ゲームの場所",24,10,205,32,11,ink,true);
@@ -650,16 +651,25 @@ class Launcher : Form {
         Func<bool, System.Threading.Tasks.Task> checkUpdate = async manual => {
             if (!update.Enabled) return;
             update.Enabled = false;
-            try { await ReleaseUpdate.Check(this, home, manual); }
-            finally { if (!update.IsDisposed) update.Enabled = true; }
+            try { await ReleaseUpdate.Check(this, home, manual, text => { if (!update.IsDisposed) update.Text = text; }, OpenUpdatedLauncher); }
+            finally { if (!update.IsDisposed) { update.Enabled = true; update.Text = "更新を確認"; } }
         };
         update.Click += async delegate { await checkUpdate(true); };
         Shown += async delegate { await checkUpdate(false); };
         timer.Tick+=delegate{try{Poll();}catch(Exception e){ShowError(e.Message);}};
     }
+    void OpenUpdatedLauncher(string directory) {
+        if (child != null && !child.HasExited) {
+            MessageBox.Show(this, "ゲーム終了後に旧ランチャーを閉じ、新版を開いてください。\n" + directory, "PZ Light 更新");
+            return;
+        }
+        restartPath = InstallLinks.Executable(directory);
+        Close();
+    }
     [STAThread] static int Main(string[] args){
         try{
             bool first;
+            string restart = null;
             using(var mutex=new System.Threading.Mutex(true,@"Local\PZLight05Launcher",out first)){
                 if(!first){if(args.Length==0)MessageBox.Show("PZ Light はすでに起動しています。");return 2;}
                 if(args.Length>0&&args[0]=="/check"){
@@ -671,12 +681,14 @@ class Launcher : Form {
                         return new Result(Read(diag),id,mode,p.Id,File.Exists(VP(g)),mode=="lite",true).Passed?0:1;
                     }
                 }
-                Application.EnableVisualStyles();Application.Run(new Launcher());return 0;
+                Application.EnableVisualStyles();
+                using (var launcher = new Launcher()) {
+                    Application.Run(launcher);
+                    restart = launcher.restartPath;
+                }
             }
+            if (restart != null) Process.Start(restart);
+            return 0;
         }catch(Exception e){if(args.Length==0)MessageBox.Show(e.Message);return 1;}
     }
 }
-
-
-
-

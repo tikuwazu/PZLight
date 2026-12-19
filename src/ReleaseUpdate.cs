@@ -12,7 +12,7 @@ using System.Windows.Forms;
 internal static class ReleaseUpdate {
     private const string Api = "https://api.github.com/repos/tikuwazu/PZLight/releases/latest";
     private const string Download = "https://github.com/tikuwazu/PZLight/releases/download/";
-    internal const string Current = "1.0.1";
+    internal const string Current = "1.0.2";
     private const long Limit = 32L * 1024 * 1024;
     public sealed class Release {
         public string tag_name { get; set; }
@@ -72,8 +72,7 @@ internal static class ReleaseUpdate {
             }
             string files = Path.Combine(stage, "files");
             Extract(zip, files);
-            string prefs = Path.Combine(home, "launcher.ini");
-            if (File.Exists(prefs)) File.Copy(prefs, Path.Combine(files, "launcher.ini"));
+            InstallLinks.CopySettings(home, files);
             Directory.Move(files, destination);
             return destination;
         } finally {
@@ -100,9 +99,11 @@ internal static class ReleaseUpdate {
         foreach (string file in new[] { "PZLight.exe", "Light.jar", "PZKernels.dll" })
             if (!File.Exists(Path.Combine(files, file))) throw new InvalidDataException("必要なファイルがありません。");
     }
-    internal static async Task Check(Form owner, string home, bool manual) {
+    internal static async Task Check(Form owner, string home, bool manual,
+                                     Action<string> status, Action<string> open) {
         bool installing = false;
         try {
+            status("確認中…");
             Release release = await Task.Run(() => Latest());
             if (owner.IsDisposed) return;
             if (!Newer(release.tag_name)) {
@@ -111,25 +112,28 @@ internal static class ReleaseUpdate {
             }
             string parent = Directory.GetParent(home.TrimEnd(Path.DirectorySeparatorChar)).FullName;
             string dest = Path.Combine(parent, "PZLight-" + release.tag_name.Substring(1));
-            if (Directory.Exists(dest)) {
-                if (manual) MessageBox.Show(owner, "新版のフォルダーが既にあります。\n" + dest, "PZ Light");
-                return;
+            bool alreadyInstalled = Directory.Exists(dest);
+            if (alreadyInstalled && !manual) return;
+            if (alreadyInstalled && !InstallLinks.Complete(dest))
+                throw new IOException("新版のフォルダーに必要なファイルがありません。セットアップEXEを別の場所に導入してください。");
+            if (!alreadyInstalled) {
+                if (MessageBox.Show(owner, release.tag_name + " に更新しますか？\n設定を引き継ぎ、旧版も残します。",
+                    "PZ Light 更新", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                installing = true;
+                status("更新中…");
+                dest = await Task.Run(() => Install(release, home));
             }
-            if (MessageBox.Show(owner, release.tag_name + " を別フォルダーにインストールしますか？",
-                "PZ Light 更新", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            installing = true;
-            string installed = await Task.Run(() => Install(release, home));
-            if (!owner.IsDisposed && MessageBox.Show(owner, "インストールが完了しました。新版のフォルダーを開きますか？",
-                "PZ Light 更新", MessageBoxButtons.YesNo) == DialogResult.Yes)
-                Process.Start("explorer.exe", "\"" + installed + "\"");
+            if (owner.IsDisposed) return;
+            if (InstallLinks.Managed(home))
+                InstallLinks.Activate(dest, home, InstallLinks.ProgramFolder);
+            string prompt = alreadyInstalled ? "インストール済みの新版を開きますか？" : "更新が完了しました。新版のランチャーを開きますか？";
+            if (MessageBox.Show(owner, prompt, "PZ Light 更新", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                open(dest);
         } catch (Exception ex) {
-            if ((manual || installing) && !owner.IsDisposed) MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
-            else if (!owner.IsDisposed && ex is InvalidDataException) MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
+            if ((manual || installing) && !owner.IsDisposed)
+                MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
+            else if (!owner.IsDisposed && ex is InvalidDataException)
+                MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
         }
     }
 }
-
-
-
-
-

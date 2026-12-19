@@ -116,13 +116,15 @@ internal static class ReleaseUpdate {
             }
             if (MessageBox.Show(owner, release.tag_name + " を別フォルダーにインストールしますか？",
                 "PZ Light 更新", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            installing = true;
             string installed = await Task.Run(() => Install(release, home));
             if (!owner.IsDisposed && MessageBox.Show(owner, "インストールが完了しました。新版のフォルダーを開きますか？",
                 "PZ Light 更新", MessageBoxButtons.YesNo) == DialogResult.Yes)
                 Process.Start("explorer.exe", "\"" + installed + "\"");
         } catch (Exception ex) {
-            if (manual && !owner.IsDisposed) MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
+            if ((manual || installing) && !owner.IsDisposed) MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
             else if (!owner.IsDisposed && ex is InvalidDataException) MessageBox.Show(owner, ex.Message, "PZ Light 更新エラー");
         }
     }
 }
+

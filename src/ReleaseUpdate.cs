@@ -101,6 +101,7 @@ internal static class ReleaseUpdate {
             if (!File.Exists(Path.Combine(files, file))) throw new InvalidDataException("必要なファイルがありません。");
     }
     internal static async Task Check(Form owner, string home, bool manual) {
+        bool installing = false;
         try {
             Release release = await Task.Run(() => Latest());
             if (owner.IsDisposed) return;
@@ -127,4 +128,5 @@ internal static class ReleaseUpdate {
         }
     }
 }
+
 

@@ -62,7 +62,7 @@ final class Evidence {
         try{
             mode=m;dir=Light.data().getParent();
             Files.writeString(dir.resolve("effects.csv"),header);
-            Files.writeString(dir.resolve("report.txt"),"PZ Light 2.4.1   "+m+" / "+Light.backend+"   "+LocalDateTime.now()+"\n"
+            Files.writeString(dir.resolve("report.txt"),"PZ Light 2.4.2   "+m+" / "+Light.backend+"   "+LocalDateTime.now()+"\n"
                 +"表示は生成分を含みます。通常記録では視点は未判定です。時間には呼び出し先が含まれます。件数から短縮時間は推定しません。\n"
                 +"比較用モードの詳細計測や無効な機能は 0 と記録されます。GC 時間には並行処理が含まれる場合があります。\n");
             running=true;
@@ -188,4 +188,5 @@ final class Evidence {
         }catch(Exception|LinkageError ex){running=false;Light.note("effects stopped "+ex);}
     }
 }
+
 

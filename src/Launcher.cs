@@ -603,11 +603,11 @@ class Launcher : Form {
     }
 
     Launcher(){
-        Text="PZ Light 2.4.1   |   Project Zomboid";Font=Face(10,false);BackColor=Color.FromArgb(243,247,250);ForeColor=ink;
+        Text="PZ Light 2.4.2   |   Project Zomboid";Font=Face(10,false);BackColor=Color.FromArgb(243,247,250);ForeColor=ink;
         AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(738,600);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         var top=new Panel{BackColor=ink};top.SetBounds(0,0,738,68);Controls.Add(top);
         LabelAt(top,"PZ Light",24,7,145,50,21,Color.White,true);
-        LabelAt(top,"2.4.1",165,12,84,44,11,Color.Aquamarine,true);
+        LabelAt(top,"2.4.2",165,12,84,44,11,Color.Aquamarine,true);
         LabelAt(top,"Project Zomboid    /    Windows 64 bit",410,12,310,44,10,Color.White).TextAlign=ContentAlignment.MiddleRight;
         setup.SetBounds(0,68,738,306);Controls.Add(setup);
         LabelAt(setup,"ゲームの場所",24,10,205,32,11,ink,true);
@@ -676,4 +676,5 @@ class Launcher : Form {
         }catch(Exception e){if(args.Length==0)MessageBox.Show(e.Message);return 1;}
     }
 }
+
 

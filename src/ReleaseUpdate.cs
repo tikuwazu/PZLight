@@ -12,7 +12,7 @@ using System.Windows.Forms;
 internal static class ReleaseUpdate {
     private const string Api = "https://api.github.com/repos/tikuwazu/PZLight/releases/latest";
     private const string Download = "https://github.com/tikuwazu/PZLight/releases/download/";
-    internal const string Current = "1.0.0";
+    internal const string Current = "1.0.1";
     private const long Limit = 32L * 1024 * 1024;
     public sealed class Release {
         public string tag_name { get; set; }
@@ -128,6 +128,7 @@ internal static class ReleaseUpdate {
         }
     }
 }
+
 
 
 
